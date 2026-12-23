@@ -1,0 +1,13 @@
+# Official SSHRUST plugins. Signed by the SSHRUST "plugins" key (53C54BDDA676E364) and published
+# as a release by .github/workflows/publish.yml when this file changes on main.
+#
+# Raise `serial` at EVERY change: SSHRUST refuses a list older than the one it already kept.
+serial = 1
+
+# [[plugin]]
+# id = "docker"                       # id of the plugin (plugin.toml), reserved for this repository
+# repo = "hermash-git/sshrust-docker"  # its releases must be signed by the "plugins" key
+
+# [[revoked]]                          # withdrawn version: no longer installed nor started
+# id = "docker"
+# version = "0.1.0"

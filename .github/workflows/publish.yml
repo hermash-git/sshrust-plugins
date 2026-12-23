@@ -1,0 +1,57 @@
+# Signs official.toml with the "plugins" key and publishes it as the latest release
+# (tag list-<serial>). SSHRUST reads releases/latest: official.toml + official.toml.minisig.
+# Needs the repository secret MINISIGN_SECRET_KEY (the "plugins" secret key, without password).
+name: publish
+
+on:
+  push:
+    branches: [main]
+    paths: [official.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the list
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          serial=$(sed -n 's/^serial *= *\([0-9][0-9]*\) *$/\1/p' official.toml | head -1)
+          test -n "$serial" || { echo "::error::serial missing in official.toml"; exit 1; }
+          if gh release view "list-$serial" > /dev/null 2>&1; then
+            echo "::error::list-$serial is already published: raise serial"; exit 1
+          fi
+          latest=$(gh release view --json tagName -q .tagName 2>/dev/null | sed -n 's/^list-//p')
+          if [ -n "$latest" ] && [ "$serial" -le "$latest" ]; then
+            echo "::error::serial $serial is not above the published list $latest"; exit 1
+          fi
+          echo "serial=$serial" >> "$GITHUB_OUTPUT"
+      - name: Sign (minisign)
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          test -n "$MINISIGN_SECRET_KEY" || { echo "::error::secret MINISIGN_SECRET_KEY missing"; exit 1; }
+          sudo apt-get update && sudo apt-get install -y minisign
+          key="$RUNNER_TEMP/minisign.key"
+          (umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key")
+          mkdir dist && cp official.toml dist/
+          # Default trusted comment: "timestamp:… file:official.toml hashed" (SSHRUST checks the name).
+          minisign -S -s "$key" -m dist/official.toml < /dev/null
+          rm -f "$key"
+          # Must verify with the key SSHRUST embeds.
+          minisign -V -P RWRk43am3UvFU75+romwhrBuJx4qjKIKUkRgpypVjJAaIlmNdBbRZ4aq -m dist/official.toml
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: list-${{ steps.list.outputs.serial }}
+          name: Official list ${{ steps.list.outputs.serial }}
+          make_latest: true
+          files: |
+            dist/official.toml
+            dist/official.toml.minisig
