@@ -1,12 +1,13 @@
-# Signs official.toml with the "plugins" key and publishes it as the latest release
-# (tag list-<serial>). SSHRUST reads releases/latest: official.toml + official.toml.minisig.
+# Signs official.toml and catalog.toml with the "plugins" key and publishes them as the latest
+# release (tag list-<serial>). SSHRUST reads releases/latest: official.toml + .minisig, and from
+# 0.4.1 catalog.toml + .minisig (names and descriptions; optional).
 # Needs the repository secret MINISIGN_SECRET_KEY (the "plugins" secret key, without password).
 name: publish
 
 on:
   push:
     branches: [main]
-    paths: [official.toml]
+    paths: [official.toml, catalog.toml]
   workflow_dispatch:
 
 permissions:
@@ -40,12 +41,16 @@ jobs:
           sudo apt-get update && sudo apt-get install -y minisign
           key="$RUNNER_TEMP/minisign.key"
           (umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key")
-          mkdir dist && cp official.toml dist/
-          # Default trusted comment: "timestamp:… file:official.toml hashed" (SSHRUST checks the name).
-          minisign -S -s "$key" -m dist/official.toml < /dev/null
+          mkdir dist && cp official.toml catalog.toml dist/
+          # Default trusted comment: "timestamp:… file:<name> hashed" (SSHRUST checks the name).
+          for f in official.toml catalog.toml; do
+            minisign -S -s "$key" -m "dist/$f" < /dev/null
+          done
           rm -f "$key"
           # Must verify with the key SSHRUST embeds.
-          minisign -V -P RWRk43am3UvFU75+romwhrBuJx4qjKIKUkRgpypVjJAaIlmNdBbRZ4aq -m dist/official.toml
+          for f in official.toml catalog.toml; do
+            minisign -V -P RWRk43am3UvFU75+romwhrBuJx4qjKIKUkRgpypVjJAaIlmNdBbRZ4aq -m "dist/$f"
+          done
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
@@ -55,3 +60,5 @@ jobs:
           files: |
             dist/official.toml
             dist/official.toml.minisig
+            dist/catalog.toml
+            dist/catalog.toml.minisig

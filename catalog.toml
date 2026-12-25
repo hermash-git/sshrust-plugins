@@ -1,0 +1,18 @@
+# Names and descriptions of the official plugins, shown in the Plugins page of SSHRUST 0.4.1 and
+# later ("Official plugins", install in one click). Signed with the same "plugins" key and
+# published in the same release as official.toml. Kept apart from official.toml on purpose:
+# SSHRUST 0.4.0 reads the list strictly and would refuse it with extra fields.
+#
+# A change here also needs a new release: raise `serial` in official.toml.
+# Each entry: id (as in official.toml), name and description in French (fr) and English (en);
+# name at most 64 characters, description at most 300, no control character.
+
+[[plugin]]
+id = "docker"
+name = { fr = "Docker", en = "Docker" }
+description = { fr = "Conteneurs, images, volumes, réseaux et Compose de vos serveurs, par la connexion SSH : rien à installer sur le serveur.", en = "Containers, images, volumes, networks and Compose on your servers, over the SSH connection: nothing to install on the server." }
+
+[[plugin]]
+id = "tailscale"
+name = { fr = "Tailscale", en = "Tailscale" }
+description = { fr = "Les machines de votre tailnet, avec leur état et leurs tags, ajoutées comme hôtes après votre confirmation (lecture seule).", en = "The machines of your tailnet, with their status and tags, added as hosts after you confirm (read only)." }

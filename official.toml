@@ -2,7 +2,7 @@
 # as a release by .github/workflows/publish.yml when this file changes on main.
 #
 # Raise `serial` at EVERY change: SSHRUST refuses a list older than the one it already kept.
-serial = 2
+serial = 3
 
 [[plugin]]
 id = "docker"
